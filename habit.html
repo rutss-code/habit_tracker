@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snoopy's Monthly Habit Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Quicksand:wght@500;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-yellow: #FDCB6E;
+            --soft-white: #FCFAFA;
+            --matte-black: #2D3436;
+            --accent-green: #55E6C1;
+            --accent-blue: #70A1FF;
+            --paper-bg: #F7F1E3;
+            --card-bg: #FFFFFF;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--paper-bg);
+            color: var(--matte-black);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+            position: relative;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .month-display {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .month-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--matte-black);
+            background: var(--primary-yellow);
+            padding: 8px 20px;
+            border-radius: 50px;
+        }
+
+        .today-text {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #636e72;
+            margin-top: 5px;
+            padding-right: 10px;
+        }
+
+        /* Highlighting Today's Column */
+        .today-col {
+            background: #fff3cd !important;
+            border-left: 2px solid var(--primary-yellow);
+            border-right: 2px solid var(--primary-yellow);
+        }
+
+        .days-left {
+            font-size: 0.85rem;
+            color: #d63031;
+            font-weight: 700;
+            margin-top: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .main-quote {
+            text-align: center;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--matte-black);
+            margin: 1.5rem 0;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            border-top: 2px dashed var(--primary-yellow);
+            border-bottom: 2px dashed var(--primary-yellow);
+            padding: 12px 0;
+            width: 100%;
+        }
+
+        .footer-quote {
+            margin-top: 4rem;
+            text-align: center;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #2D3436;
+            font-size: 1rem;
+            padding-bottom: 3rem;
+            position: relative;
+        }
+
+        .footer-quote::before {
+            content: '—';
+            margin-right: 10px;
+            color: var(--primary-yellow);
+        }
+
+        th.today-col {
+            color: #d39e00;
+            font-weight: 800;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            min-width: 250px;
+        }
+
+        button.btn {
+            background: var(--matte-black);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button.btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Table Design */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            margin-bottom: 3rem;
+            border-radius: 16px;
+            border: 1px solid #eee;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            min-width: 1000px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #f1f2f6;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #636e72;
+        }
+
+        th.habit-col {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            background: #f8f9fa;
+            z-index: 2;
+            min-width: 150px;
+        }
+
+        td.habit-name-cell {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            background: white;
+            z-index: 2;
+            font-weight: 600;
+            border-right: 2px solid #eee;
+        }
+
+        .day-cell {
+            cursor: pointer;
+            transition: background 0.2s ease;
+            width: 35px;
+            height: 45px;
+            position: relative;
+        }
+
+        .day-cell:hover {
+            background: #fff8eb;
+        }
+
+        .day-cell.checked {
+            background: #fff8e1;
+        }
+
+        .day-cell img {
+            width: 24px;
+            height: 24px;
+            display: none;
+            margin: auto;
+            pointer-events: none;
+        }
+
+        .day-cell.checked img {
+            display: block;
+        }
+
+        .delete-habit-btn {
+            color: #ff7675;
+            cursor: pointer;
+            margin-left: 10px;
+            font-size: 0.8rem;
+            opacity: 0.5;
+        }
+
+        .delete-habit-btn:hover {
+            opacity: 1;
+        }
+
+        /* Graph Section */
+        .graph-container {
+            padding: 2rem;
+            background: #fdfcfb;
+            border-radius: 20px;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+
+        .graph-header {
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-wrapper {
+            height: 300px;
+            width: 100%;
+        }
+
+        /* Snoopy Decoration */
+        .snoopy-float {
+            position: absolute;
+            top: -40px;
+            right: 40px;
+            width: 80px;
+            z-index: 10;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <img src="assets/snoopy_laptop.png" class="snoopy-float" alt="Snoopy">
+
+    <div class="container">
+        <header>
+            <div>
+                <h1>Habit Tracker</h1>
+                <p>Monthly Progress Tracking 🐾</p>
+            </div>
+            <div class="month-display">
+                <div class="month-text" id="currentMonth">March 2026</div>
+                <div class="today-text" id="todayDisplay">Sunday, 8</div>
+                <div class="days-left" id="daysLeft">23 Days Left</div>
+            </div>
+        </header>
+
+        <div class="main-quote">DON'T BREAK THE CHAIN</div>
+
+        <div class="controls">
+            <input type="text" id="habitInput" placeholder="Enter habit name (e.g. Reading, Coding)..."
+                autocomplete="off">
+            <button class="btn" id="addBtn">Add Habit</button>
+        </div>
+
+        <div class="table-container">
+            <table id="habitTable">
+                <thead>
+                    <tr id="tableHeader">
+                        <th class="habit-col">Habit</th>
+                        <!-- Days will be generated -->
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Rows will be generated -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="graph-container">
+            <div class="graph-header">
+                <span>📈 Monthly Progress Overview</span>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="progressChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-quote">
+        THE PROBLEM IS YOU THINK YOU HAVE TIME
+    </div>
+
+    <script>
+        const stickers = [
+            'assets/snoopy_laptop.png',
+            'assets/snoopy_reading.png',
+            'assets/snoopy_books_standing.png',
+            'assets/snoopy_books_sitting.png'
+        ];
+
+        const habitInput = document.getElementById('habitInput');
+        const addBtn = document.getElementById('addBtn');
+        const tableHeader = document.getElementById('tableHeader');
+        const tableBody = document.getElementById('tableBody');
+        const monthDisplay = document.getElementById('currentMonth');
+        const todayDisplay = document.getElementById('todayDisplay');
+
+        const now = new Date();
+        const currentDay = now.getDate();
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const monthYear = now.toLocaleString('default', { month: 'long', year: 'numeric' });
+        const fullDate = now.toLocaleDateString('default', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+        let habits = JSON.parse(localStorage.getItem('monthly_habits')) || [];
+        let chart = null;
+
+        function initTable() {
+            monthDisplay.textContent = monthYear;
+            todayDisplay.textContent = `Today: ${fullDate}`;
+
+            // Calculate remaining days
+            const remainingDays = daysInMonth - currentDay;
+            const daysLeftDisplay = document.getElementById('daysLeft');
+            if (daysLeftDisplay) {
+                daysLeftDisplay.textContent = `${remainingDays} Days Remaining`;
+            }
+
+            // Create day headers
+            for (let i = 1; i <= daysInMonth; i++) {
+                const th = document.createElement('th');
+                th.textContent = i;
+                if (i === currentDay) th.className = 'today-col';
+                tableHeader.appendChild(th);
+            }
+            renderTable();
+            initChart();
+        }
+
+        function renderTable() {
+            tableBody.innerHTML = '';
+            habits.forEach((habit, hIndex) => {
+                const tr = document.createElement('tr');
+
+                // Habit Name Cell
+                const nameCell = document.createElement('td');
+                nameCell.className = 'habit-name-cell';
+                nameCell.innerHTML = `
+                    ${habit.name} 
+                    <span class="delete-habit-btn" onclick="deleteHabit(${hIndex})">✕</span>
+                `;
+                tr.appendChild(nameCell);
+
+                // Day Cells
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const td = document.createElement('td');
+                    td.className = `day-cell ${habit.days[d] ? 'checked' : ''} ${d === currentDay ? 'today-col' : ''}`;
+
+                    const stickerSrc = habit.sticker || stickers[Math.floor(Math.random() * stickers.length)];
+                    td.innerHTML = `<img src="${stickerSrc}" alt="Done">`;
+
+                    td.onclick = () => toggleDay(hIndex, d);
+                    tr.appendChild(td);
+                }
+
+                tableBody.appendChild(tr);
+            });
+            updateChart();
+        }
+
+        function toggleDay(hIndex, day) {
+            habits[hIndex].days[day] = !habits[hIndex].days[day];
+            saveData();
+            renderTable();
+        }
+
+        function addHabit() {
+            const name = habitInput.value.trim();
+            if (name) {
+                // Pick best sticker
+                let selectedSticker = stickers[Math.floor(Math.random() * stickers.length)];
+                const lowerName = name.toLowerCase();
+                if (lowerName.includes('code') || lowerName.includes('work') || lowerName.includes('laptop')) {
+                    selectedSticker = stickers[0];
+                } else if (lowerName.includes('read') || lowerName.includes('book') || lowerName.includes('study')) {
+                    selectedSticker = stickers[1];
+                }
+
+                habits.push({
+                    name: name,
+                    days: {},
+                    sticker: selectedSticker
+                });
+                habitInput.value = '';
+                saveData();
+                renderTable();
+            }
+        }
+
+        function deleteHabit(index) {
+            if (confirm('Delete this habit?')) {
+                habits.splice(index, 1);
+                saveData();
+                renderTable();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('monthly_habits', JSON.stringify(habits));
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({ length: daysInMonth }, (_, i) => i + 1),
+                    datasets: []
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: { display: true, text: 'Completion %' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (!chart) return;
+
+            // Calculate daily percentage across all habits
+            const dailyData = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+                if (habits.length === 0) {
+                    dailyData.push(0);
+                    continue;
+                }
+                const completed = habits.filter(h => h.days[d]).length;
+                dailyData.push((completed / habits.length) * 100);
+            }
+
+            chart.data.datasets = [{
+                label: 'Overall Progress',
+                data: dailyData,
+                borderColor: '#FDCB6E',
+                backgroundColor: 'rgba(253, 203, 110, 0.2)',
+                fill: true,
+                tension: 0.4,
+                borderWidth: 3,
+                pointRadius: 4,
+                pointBackgroundColor: '#2D3436'
+            }];
+
+            chart.update();
+        }
+
+        addBtn.addEventListener('click', addHabit);
+        habitInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addHabit();
+        });
+
+        initTable();
+    </script>
+</body>
+
+</html>
